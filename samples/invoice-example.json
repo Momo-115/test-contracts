@@ -1,0 +1,41 @@
+{
+  "description": "Sample invoice conforming to openapi/invoice.yaml schema",
+  "invoice": {
+    "id": "inv_01HQXK9V8B3M2N4P5R6S7T8U9W",
+    "customerId": "cus_01HQXK9V8B3M2N4P5R6S7T8U9X",
+    "customerTier": "PROFESSIONAL",
+    "lineItems": [
+      {
+        "id": "li_01HQXK9V8B3M2N4P5R6S7T8U9Y",
+        "description": "Pro Plan - Monthly Subscription",
+        "quantity": 1,
+        "unitPriceCents": 2999,
+        "totalCents": 2999,
+        "productId": "prod_pro_monthly",
+        "isProrated": false
+      },
+      {
+        "id": "li_01HQXK9V8B3M2N4P5R6S7T8U9Z",
+        "description": "Additional Seat (prorated)",
+        "quantity": 1,
+        "unitPriceCents": 999,
+        "totalCents": 483,
+        "productId": "prod_seat_addon",
+        "isProrated": true,
+        "proratedDays": 15
+      }
+    ],
+    "subtotalCents": 3482,
+    "taxCents": 0,
+    "totalCents": 3482,
+    "currency": "USD",
+    "status": "PENDING",
+    "billingPeriodStart": "2024-01-01",
+    "billingPeriodEnd": "2024-01-31",
+    "createdAt": "2024-01-01T00:00:00Z",
+    "metadata": {
+      "source": "subscription_renewal",
+      "campaign": "q1_growth"
+    }
+  }
+}

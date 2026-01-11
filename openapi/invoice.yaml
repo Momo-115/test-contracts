@@ -1,0 +1,267 @@
+openapi: 3.0.3
+info:
+  title: ACME Invoice API
+  description: |
+    Canonical invoice schema for the ACME platform.
+    This is the authoritative definition - all services MUST consume this schema.
+    
+    ## Versioning
+    - v2.4.0: Added partialRefundAmount field
+    - v2.3.0: Added customerTier to support tiered pricing
+    - v2.2.0: Added lineItems array
+    - v2.1.0: Initial stable release
+  version: 2.4.0
+  contact:
+    name: Platform Team
+    email: platform@acme.internal
+
+paths:
+  /invoices:
+    post:
+      operationId: createInvoice
+      summary: Create a new invoice
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateInvoiceRequest'
+      responses:
+        '201':
+          description: Invoice created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+    get:
+      operationId: listInvoices
+      summary: List invoices with optional filters
+      parameters:
+        - name: customerId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/InvoiceStatus'
+      responses:
+        '200':
+          description: List of invoices
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Invoice'
+
+  /invoices/{invoiceId}:
+    get:
+      operationId: getInvoice
+      summary: Get invoice by ID
+      parameters:
+        - name: invoiceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Invoice details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+
+components:
+  schemas:
+    Invoice:
+      type: object
+      required:
+        - id
+        - customerId
+        - customerTier
+        - lineItems
+        - subtotalCents
+        - taxCents
+        - totalCents
+        - currency
+        - status
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique invoice identifier
+        customerId:
+          type: string
+          format: uuid
+          description: Reference to customer record
+        customerTier:
+          $ref: '#/components/schemas/CustomerTier'
+        lineItems:
+          type: array
+          items:
+            $ref: '#/components/schemas/LineItem'
+          minItems: 1
+        subtotalCents:
+          type: integer
+          description: Subtotal in cents before tax
+          minimum: 0
+        taxCents:
+          type: integer
+          description: Tax amount in cents
+          minimum: 0
+        totalCents:
+          type: integer
+          description: Total amount in cents (subtotal + tax)
+          minimum: 0
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          description: ISO 4217 currency code
+          example: USD
+        status:
+          $ref: '#/components/schemas/InvoiceStatus'
+        partialRefundAmount:
+          type: integer
+          description: Amount refunded in cents (for partial refunds)
+          minimum: 0
+        billingPeriodStart:
+          type: string
+          format: date
+          description: Start of billing period
+        billingPeriodEnd:
+          type: string
+          format: date
+          description: End of billing period
+        createdAt:
+          type: string
+          format: date-time
+        paidAt:
+          type: string
+          format: date-time
+        metadata:
+          type: object
+          additionalProperties:
+            type: string
+
+    CreateInvoiceRequest:
+      type: object
+      required:
+        - customerId
+        - lineItems
+        - currency
+      properties:
+        customerId:
+          type: string
+          format: uuid
+        lineItems:
+          type: array
+          items:
+            $ref: '#/components/schemas/LineItemInput'
+          minItems: 1
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+        billingPeriodStart:
+          type: string
+          format: date
+        billingPeriodEnd:
+          type: string
+          format: date
+        metadata:
+          type: object
+          additionalProperties:
+            type: string
+
+    LineItem:
+      type: object
+      required:
+        - id
+        - description
+        - quantity
+        - unitPriceCents
+        - totalCents
+      properties:
+        id:
+          type: string
+          format: uuid
+        description:
+          type: string
+          maxLength: 500
+        quantity:
+          type: number
+          minimum: 0
+        unitPriceCents:
+          type: integer
+          minimum: 0
+        totalCents:
+          type: integer
+          minimum: 0
+        productId:
+          type: string
+          format: uuid
+        isProrated:
+          type: boolean
+          default: false
+        proratedDays:
+          type: integer
+          description: Number of days if prorated
+          minimum: 1
+
+    LineItemInput:
+      type: object
+      required:
+        - description
+        - quantity
+        - unitPriceCents
+      properties:
+        description:
+          type: string
+          maxLength: 500
+        quantity:
+          type: number
+          minimum: 0
+        unitPriceCents:
+          type: integer
+          minimum: 0
+        productId:
+          type: string
+          format: uuid
+
+    InvoiceStatus:
+      type: string
+      enum:
+        - DRAFT
+        - PENDING
+        - PAID
+        - PARTIALLY_REFUNDED
+        - REFUNDED
+        - VOID
+        - OVERDUE
+      description: |
+        Invoice lifecycle status:
+        - DRAFT: Invoice is being prepared
+        - PENDING: Awaiting payment
+        - PAID: Payment received in full
+        - PARTIALLY_REFUNDED: Partial refund issued
+        - REFUNDED: Fully refunded
+        - VOID: Cancelled before payment
+        - OVERDUE: Past due date
+
+    CustomerTier:
+      type: string
+      enum:
+        - STARTER
+        - PROFESSIONAL
+        - ENTERPRISE
+        - PARTNER
+      description: |
+        Customer pricing tier:
+        - STARTER: Basic tier, standard pricing
+        - PROFESSIONAL: Mid-tier, 10% volume discount
+        - ENTERPRISE: High-tier, 20% discount + dedicated support
+        - PARTNER: Reseller/partner pricing

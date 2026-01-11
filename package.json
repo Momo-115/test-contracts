@@ -1,0 +1,16 @@
+{
+  "name": "@acme/contracts",
+  "version": "2.4.0",
+  "description": "Canonical API schemas and shared type definitions for ACME platform",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "clean": "rm -rf dist"
+  },
+  "keywords": ["acme", "contracts", "api", "schemas"],
+  "license": "PROPRIETARY",
+  "devDependencies": {
+    "typescript": "^5.3.0"
+  }
+}
